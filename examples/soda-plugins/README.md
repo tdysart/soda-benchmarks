@@ -163,5 +163,15 @@ arm64). `--compiler` must name a clang of the same major version as the LLVM tha
 ### Building on macOS
 
 The plugin links with `-force_load` on Apple platforms (`ld64` has no `--whole-archive`).
-MLIR installs built with the Python bindings need NumPy at configure time; point CMake at
-an interpreter that has it with `-DPython3_EXECUTABLE=...`.
+MLIR installs built with the Python bindings need NumPy and pybind11 at configure time (CMake
+stops with *Could not find a package configuration file provided by "pybind11"* otherwise);
+point CMake at an interpreter that has both, such as the one the MLIR build itself used, with
+`-DPython3_EXECUTABLE=...`.
+
+The pipeline compiles `ac_channel_specializations.cpp` with the `clang++` it is given. A
+clang++ built from LLVM's sources does not know where macOS keeps the C++ headers, and the
+pipeline stops with *'deque' file not found*; set `SDKROOT` for it:
+
+```bash
+export SDKROOT=$(xcrun --show-sdk-path)
+```
