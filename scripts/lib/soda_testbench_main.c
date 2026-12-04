@@ -23,6 +23,11 @@
  * prototype because only the generated header knows the arity. */
 extern TD_DECL(forward_kernel);
 
+/* an absolute tolerance as well, for a quantized result (a few of its steps) */
+#ifndef TD_TOL_ABS
+#define TD_TOL_ABS 0
+#endif
+
 /* Compare one result with its golden; returns the number of elements beyond
  * the tolerance and raises *max_err. */
 static unsigned check_result(int k, const td_elem_t *out,
@@ -34,7 +39,7 @@ static unsigned check_result(int k, const td_elem_t *out,
         td_elem_t err = out[i] - golden[i];
         if (err < 0) err = -err;
         if (err > *max_err) *max_err = err;
-        if (err > (td_elem_t)TD_TOL) {
+        if (err > (td_elem_t)TD_TOL && err > (td_elem_t)TD_TOL_ABS) {
             if (errors < 10)
                 printf("  MISMATCH in result %d at [%u]: got=%g want=%g err=%g\n",
                        k, i, (double)out[i], (double)golden[i], (double)err);

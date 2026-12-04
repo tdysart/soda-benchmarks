@@ -2,7 +2,8 @@
 the order the outlined forward_kernel takes its parameters in, and the names of @forward's parameters
 and results. torchscript.py --emit-testdata writes it for a PyTorch kernel (sb_cli experiments; the
 Makefile rule is in scripts/mkinc/ll_to_binary.mk), with PolyBench's init_array as the inputs, and
-scripts/tf_testdata.py for a TensorFlow model (TD_FRAMEWORK "tensorflow"). With one result the buffers are td_out and td_golden, with
+scripts/tf_testdata.py for a TensorFlow model (TD_FRAMEWORK "tensorflow"), scripts/tflite_testdata.py for a TFLite one
+("tflite"). With one result the buffers are td_out and td_golden, with
 several they are numbered (td_out0, td_golden0, ...)."""
 import re
 
@@ -12,6 +13,9 @@ class TestData:
         text = open(path).read()
         self.ctype = re.search(r"typedef (\w+) td_elem_t;", text).group(1)
         self.tol = float(re.search(r"#define TD_TOL\s+(\S+)", text).group(1))
+        # an absolute tolerance as well, for a quantized result (TD_TOL_ABS: a few of its steps); 0 without it
+        m = re.search(r"#define TD_TOL_ABS\s+(\S+)", text)
+        self.tol_abs = float(m.group(1)) if m else 0.0
         self.kernel = re.search(r'#define TD_KERNEL\s+"(\w+)"', text).group(1)
         m = re.search(r"#define TD_NOUT\s+(\d+)", text)
         nout = int(m.group(1)) if m else 1

@@ -23,7 +23,8 @@ include $(SCRIPTS_DIR)/mkinc/tosa_to_llvm.mk
 #include $(SCRIPTS_DIR)/mkinc/tflite_to_tosa
 
 
-# Lower with soda-opt and run through the DPI-free Verilog testbench of bambu dev/panda; see
-# scripts/mkinc/model_devpanda_tb.mk. For example:
-#   make output/bambu-devpanda-tb/baseline/07_results.txt
+# Lower with soda-opt and run through the DPI-free Verilog testbench of bambu dev/panda, checked
+# against TFLite; see scripts/mkinc/tflite_model.mk and model_devpanda_tb.mk. For example:
+#   make model      (with TensorFlow's Python first on PATH)
+include $(SCRIPTS_DIR)/mkinc/tflite_model.mk
 include $(SCRIPTS_DIR)/mkinc/model_devpanda_tb.mk

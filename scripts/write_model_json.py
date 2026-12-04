@@ -101,6 +101,8 @@ def main():
             "passed": ref["passed"],
             "largest_error": ref["largest_error"],
             "tolerance": ref["tolerance"],
+            **({"tolerance_abs": ref["tolerance_abs"], "largest_abs_error": ref["largest_abs_error"]}
+               if ref["tolerance_abs"] else {}),
             "elements": ref["elements"],
         },
         "interface": {
