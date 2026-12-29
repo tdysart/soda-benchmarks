@@ -73,9 +73,11 @@ but a clock, which is the point of the pure-Verilog testbench.
 
 Against goal (1), the flow is proven end to end, with SST, for the C example, the PyTorch
 examples, the TensorFlow model (EELS), a TFLite model (`anomaly_detection`) and all 13 PolyBench
-kernels tried, each with identical cycle counts natively and under SST. The three larger TFLite
-models (`keyword_spotting`, `image_classification`, `visual_wake_words`) pass under Verilator
-but have not been run under SST, and `squeezenet`, `resnet18` and `mobilenetv3_small` have
+kernels tried, each with identical cycle counts natively and under SST. `keyword_spotting` and
+`visual_wake_words` pass under SST in soda-sst-system, without a core and on Rev and Vanadis
+cores; with ideal memory the kernel's cycle count is the native run's less the 2-cycle start
+handshake. `image_classification` passes under Verilator only: its interface is int8, which the
+model format does not describe yet. `squeezenet`, `resnet18` and `mobilenetv3_small` have
 Verilog but no simulation yet. [FlowSurvey.md](FlowSurvey.md) has the table and what had to be
 fixed. Goal (2) holds for everything above: it all ran on macOS arm64.
 

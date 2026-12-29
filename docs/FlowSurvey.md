@@ -26,11 +26,11 @@ natively (see [How the reference is chosen](#how-the-reference-is-chosen)).
 | `examples/pytorch-to-verilog/3mm-no_weights` (transformed) | PyTorch | 10,237 |
 | `examples/pytorch-to-llvm` (ToyCNN) | PyTorch | 38,997 |
 | `examples/pytorch-to-gds/mm-no_weights` | PyTorch | 986 |
-| `models/tensorflow/EELS` | TensorFlow | 2,811,439 |
+| `models/tensorflow/EELS` | TensorFlow | 4,107,439 |
 | `models/tflite/anomaly_detection` | TFLite | 1,122,039 |
-| `models/tflite/keyword_spotting` | TFLite | 19,836,263 |
+| `models/tflite/keyword_spotting` | TFLite | 13,740,649 |
 | `models/tflite/image_classification` | TFLite | 56,956,711 |
-| `models/tflite/visual_wake_words` | TFLite | 62,562,164 |
+| `models/tflite/visual_wake_words` | TFLite | 43,165,223 |
 | 13 PolyBench kernels through `sb_cli` (MINI, float32, baseline) | PyTorch | 10,756 to 367,000 |
 
 The PolyBench kernels are atax, bicg, doitgen, gemm, gemver, gesummv, mvt, symm, syr2k, syrk,
@@ -46,7 +46,14 @@ are not installed here.
 Run under SST (verilator-sst), the pure-Verilog testbench passed with exactly the cycle count of
 the native Verilator run for: all 13 PolyBench kernels, `pytorch-to-llvm`, `pytorch-to-gds`,
 `pytorch-to-verilog` (10,237), EELS and `anomaly_detection`. Those SST runs are 2 to 6 minutes
-each, mostly the verilator-sst build. The three large TFLite models were not run under SST.
+each, mostly the verilator-sst build.
+
+`keyword_spotting` and `visual_wake_words` run under SST in soda-sst-system, from their model
+directories (`make model`), rather than by this replay: they pass without a core (ideal memory and
+behind an L1) and on a Rev and a Vanadis core. With ideal memory the kernel's cycle count is the
+native run's less 2, the reset and start handshake that kernel cycles leave out. Their runs take
+hours to days. `image_classification` runs under Verilator only: its interface is int8,
+which the model format does not describe yet.
 
 ### Synthesized to Verilog but not simulated
 
