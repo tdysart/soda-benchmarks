@@ -1806,7 +1806,7 @@ class TestTransformSchedules:
         assert (exp_dir / "IPs" / "sodaInstrHWCounters.v").is_file()
         assert "BAMBU_IP_INTEGRATION=true" in (exp_dir / "Makefile").read_text()
 
-    def test_every_kernel_has_a_full_alo_soda_mini_set(self) -> None:
+    def test_every_polybench_kernel_has_a_full_alo_soda_mini_set(self) -> None:
         """65 files: 13 bare schedules plus one per instrumentation recipe."""
         from benches import catalog
         from sb_cli.schedules import resolve_schedule
@@ -1818,7 +1818,14 @@ class TestTransformSchedules:
             "change-location-exposed-ports",
             "hw-counters",
         ]
-        for kernel in catalog.available():
+        # alo_soda was made for PolyBench; kernels of other suites have no schedule
+        kernels = [
+            name
+            for name, bench in catalog.available().items()
+            if bench.package.startswith("benches.PolyBenchPyTorch.")
+        ]
+        assert len(kernels) == 13
+        for kernel in kernels:
             for recipe in recipes:
                 path = resolve_schedule(
                     "alo_soda",
