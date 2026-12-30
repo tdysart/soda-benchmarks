@@ -78,6 +78,13 @@ scaffolded with `--base_dir` outside the repo builds without patching. It also
 defines a phony target per stage, so `make simulation` and `make gds` work from
 any experiment directory regardless of which `--stage` it was scaffolded with.
 
+`--dtype int32` builds an integer version of a kernel. PolyBench's inputs are
+mostly fractions below 1, so they are scaled by 64 and rounded, and the results
+must match PyTorch's exactly. Use it to compare with a flow or a tool that has no
+floating point, or to see how much of a kernel's time is floating-point latency.
+`symm` and `vadd_relu` do not support it: torch-mlir does not lower their integer
+operations (a scalar minus a tensor, `relu`) to TOSA.
+
 `--output_dir` is optional. When omitted, `init` names the experiment
 `<benchmark>-<dataset>-<dtype>` (here, `gemm-MINI-float32`) and `fork` names it
 after its source, both appending the first free `-000`, `-001`, ... counter if

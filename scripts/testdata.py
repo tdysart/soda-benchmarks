@@ -8,10 +8,15 @@ several they are numbered (td_out0, td_golden0, ...)."""
 import re
 
 
+# td_elem_t's C types: how to read a value, its size in bytes and its struct format
+C_TYPES = {"float": (float, 4, "f"), "double": (float, 8, "d"), "int": (int, 4, "i")}
+
+
 class TestData:
     def __init__(self, path):
         text = open(path).read()
         self.ctype = re.search(r"typedef (\w+) td_elem_t;", text).group(1)
+        number, self.nbytes, self.struct_format = C_TYPES[self.ctype]
         self.tol = float(re.search(r"#define TD_TOL\s+(\S+)", text).group(1))
         # an absolute tolerance as well, for a quantized result (TD_TOL_ABS: a few of its steps); 0 without it
         m = re.search(r"#define TD_TOL_ABS\s+(\S+)", text)
@@ -24,7 +29,7 @@ class TestData:
         def array(name):
             m = re.search(rf"td_elem_t {name}\[(\d+)\](?: = \{{(.*?)\}})?;", text, re.S)
             n = int(m.group(1))
-            vals = [float(v) for v in m.group(2).replace("\n", " ").split(",") if v.strip()] if m.group(2) else [0.0] * n
+            vals = [number(v) for v in m.group(2).replace("\n", " ").split(",") if v.strip()] if m.group(2) else [number(0)] * n
             assert len(vals) == n, name
             return vals
 
@@ -44,7 +49,6 @@ class TestData:
                 self.call.append(("in", int(a[4:])))
         assert sorted(i for t, i in self.call if t == "in") == list(range(len(self.inputs)))
         assert sorted(k for t, k in self.call if t == "out") == list(range(nout))
-        self.nbytes = 4 if self.ctype == "float" else 8
         self.dataset = re.search(r'#define TD_DATASET\s+"(\w+)"', text).group(1)
         # shapes from the comments: "/* parameter 0: shape 38x42 */", "/* result: shape 42 */"
         self.in_shapes = [re.search(rf"/\* parameter {i}: shape (\S+) \*/", text).group(1)
@@ -66,7 +70,8 @@ class TestData:
 
     def call_arrays(self):
         """The kernel's arguments in the order forward_kernel takes them (results start at zero)."""
-        return [self.inputs[i] if t == "in" else [0.0] * len(self.golden[i]) for t, i in self.call]
+        zero = C_TYPES[self.ctype][0](0)
+        return [self.inputs[i] if t == "in" else [zero] * len(self.golden[i]) for t, i in self.call]
 
     def out_positions(self):
         """Position in the call of each result: result k is argument out_positions()[k]."""

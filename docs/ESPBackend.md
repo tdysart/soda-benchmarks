@@ -183,7 +183,7 @@ inputs from.
 
 `--dtype float16` is rejected: it has no portable C spelling and the kernel is
 compiled as-is rather than through a half-float library. `float32` and `float64`
-both work.
+both work. `int32` is accepted but has not been tried with these backends.
 
 ## soda-opt
 

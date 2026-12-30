@@ -27,14 +27,41 @@ OUT_PATH = "./output/01_tosa.mlir"
 # C type per --dtype. float16 has no portable C spelling, and the kernel is
 # compiled as-is rather than through a half-float library, so it is rejected
 # rather than silently widened.
-_C_TYPES = {"float32": "float", "float64": "double"}
+_C_TYPES = {"float32": "float", "float64": "double", "int32": "int"}
 
 # Comparison tolerance baked into the header, per element type.
-_C_TOLERANCE = {"float32": "1e-3", "float64": "1e-9"}
+_C_TOLERANCE = {"float32": "1e-3", "float64": "1e-9", "int32": "0"}
+
+# What an integer kernel's inputs are scaled by; see _inputs.
+_INT_SCALE = 64
+
+
+def _inputs(dims: dict[str, int], dtype_name: str) -> tuple[torch.Tensor, ...]:
+    """Return init_array's inputs in the experiment's element type.
+
+    PolyBench's inputs are mostly fractions below 1, which would all be 0 as
+    integers and check nothing. An integer kernel gets them scaled and rounded.
+    """
+    dtype = resolve_dtype(dtype_name)
+    if dtype.is_floating_point:
+        return init_array(**dims, dtype=dtype)
+    values = init_array(**dims, dtype=torch.float64)
+    return tuple((v * _INT_SCALE).round().to(dtype) for v in values)
+
+
+def _model(dims: dict[str, int], dtype_name: str) -> torch.nn.Module:
+    """Return the kernel, with its buffers (trmm's masks) as integers
+    if the inputs are: Module.to() only converts to floating-point types."""
+    model = $kernel_class(**dims)
+    dtype = resolve_dtype(dtype_name)
+    if not dtype.is_floating_point:
+        for buffer in model.buffers():
+            buffer.data = buffer.data.to(dtype)
+    return model
 
 
 def _c_array(values, per_line: int = 8) -> str:
-    """Format a flat float sequence as the body of a C initializer list."""
+    """Format a flat number sequence as the body of a C initializer list."""
     items = [f"{v!r}" for v in values]
     chunks = [items[i : i + per_line] for i in range(0, len(items), per_line)]
     # A trailing comma on the last line too, so the chunks are independent.
@@ -79,9 +106,8 @@ def emit_testdata(path: str, arg_order: list[int] | None = None) -> None:
         )
 
     dims = get_dataset_dimensions("$kernel_name", "$dataset")
-    dtype = resolve_dtype(dtype_name)
-    model = $kernel_class(**dims)
-    inputs = init_array(**dims, dtype=dtype)
+    model = _model(dims, dtype_name)
+    inputs = _inputs(dims, dtype_name)
     with torch.no_grad():
         golden = model(*inputs)
 
@@ -215,9 +241,8 @@ def main() -> None:
         return
 
     dims = get_dataset_dimensions("$kernel_name", "$dataset")
-    dtype = resolve_dtype("$dtype")
-    model = $kernel_class(**dims)
-    inputs = init_array(**dims, dtype=dtype)
+    model = _model(dims, "$dtype")
+    inputs = _inputs(dims, "$dtype")
     os.makedirs(os.path.dirname(OUT_PATH), exist_ok=True)
     generate_mlir(model, inputs, OUT_PATH, dialect="tosa")
 

@@ -616,6 +616,61 @@ class TestInit:
 
 
 # ---------------------------------------------------------------------------
+# Test data per element type
+# ---------------------------------------------------------------------------
+
+
+def _testdata(tmp_path: Path, benchmark_name: str, dtype: str):
+    """Scaffold a kernel, write its testdata.h and read it with scripts/testdata.py."""
+    import importlib.util
+
+    pytest.importorskip("torch")
+
+    def load(name: str, path: Path):
+        spec = importlib.util.spec_from_file_location(name, path)
+        assert spec is not None and spec.loader is not None
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        return mod
+
+    exp_dir = _run_scaffold(
+        _make_base_dir(tmp_path),
+        benchmark_name=benchmark_name,
+        dataset="TEST",
+        dtype=dtype,
+        backend="bambu-tb",
+        stage="model",
+    )
+    header = tmp_path / "testdata.h"
+    load("gen_torchscript", exp_dir / "torchscript.py").emit_testdata(str(header))
+    scripts = Path(__file__).resolve().parents[2] / "scripts"
+    return load("testdata", scripts / "testdata.py").TestData(str(header))
+
+
+class TestTestdataDtype:
+    # trmm holds its masks in buffers, which have to follow the inputs
+    @pytest.mark.parametrize("kernel", ["gemm", "trmm"])
+    def test_int32(self, tmp_path: Path, kernel: str) -> None:
+        """int32 test data is exact integers, and not the zeros of truncated inputs."""
+        td = _testdata(tmp_path, kernel, "int32")
+        assert (td.ctype, td.nbytes, td.struct_format, td.tol) == ("int", 4, "i", 0)
+        arrays = td.inputs + td.golden + td.call_arrays()
+        assert all(type(v) is int for a in arrays for v in a)
+        assert all(any(a) for a in td.inputs + td.golden)
+
+    @pytest.mark.parametrize(
+        "dtype, expected",
+        [("float32", ("float", 4, "f", 1e-3)), ("float64", ("double", 8, "d", 1e-9))],
+    )
+    def test_float(self, tmp_path: Path, dtype: str, expected: tuple) -> None:
+        """The floating-point types keep their C type and tolerance."""
+        td = _testdata(tmp_path, "gemm", dtype)
+        assert (td.ctype, td.nbytes, td.struct_format, td.tol) == expected
+        assert all(type(v) is float for a in td.inputs for v in a)
+
+
+
+# ---------------------------------------------------------------------------
 # Auto-naming: --output_dir is optional for init and fork
 # ---------------------------------------------------------------------------
 

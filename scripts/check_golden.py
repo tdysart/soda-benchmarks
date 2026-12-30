@@ -43,7 +43,7 @@ def compare(bambu_dir, td):
     for k, (pos, golden) in enumerate(zip(td.out_positions(), td.golden)):
         n, base = len(golden), params[pos]
         raw = bytes(expected.get(base + i, 0) for i in range(n * w))
-        got = struct.unpack(f"<{n}{'f' if w == 4 else 'd'}", raw)
+        got = struct.unpack(f"<{n}{td.struct_format}", raw)
         total += n
         for i, (g, ref) in enumerate(zip(got, golden)):
             d = abs(g - ref)

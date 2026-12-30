@@ -19,7 +19,7 @@ from sb_cli.recipes import NONE_RECIPE, available_recipes
 from sb_cli.schedules import SIMPLE_SCHEDULE, available_schedules
 
 _DATASET_CHOICES = ["TEST", "MINI", "SMALL", "MEDIUM", "LARGE", "EXTRALARGE"]
-_DTYPE_CHOICES = ["float16", "float32", "float64"]
+_DTYPE_CHOICES = ["float16", "float32", "float64", "int32"]
 
 # --target conflated the flow and stage axes; see .specs/target-fix/README.md.
 # Old values are rejected rather than aliased: `--target gds` always meant
